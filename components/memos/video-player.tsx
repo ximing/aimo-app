@@ -9,9 +9,9 @@ import {
   View,
   TouchableOpacity,
   StyleSheet,
-  Dimensions,
   Platform,
   Text,
+  useWindowDimensions,
   ActivityIndicator,
 } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -20,8 +20,6 @@ import { useVideoPlayer, VideoView } from 'expo-video';
 import { view } from '@rabjs/react';
 import { useTheme } from '@/hooks/use-theme';
 import type { AttachmentDto } from '@/types/memo';
-
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 interface VideoPlayerProps {
   visible: boolean;
@@ -35,6 +33,7 @@ export const VideoPlayer = view(({
   onClose,
 }: VideoPlayerProps) => {
   const theme = useTheme();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const [isLoading, setIsLoading] = useState(true);
 
   // 提前检查，避免为无效 URL 创建 player
@@ -138,7 +137,7 @@ export const VideoPlayer = view(({
         <View style={styles.videoContainer}>
           <VideoView
             player={player}
-            style={styles.video}
+            style={{ width: windowWidth, height: windowHeight * 0.6 }}
             contentFit="contain"
             allowsPictureInPicture
           />
@@ -207,10 +206,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  video: {
-    width: SCREEN_WIDTH,
-    height: SCREEN_HEIGHT * 0.6,
   },
   loadingContainer: {
     ...StyleSheet.absoluteFillObject,

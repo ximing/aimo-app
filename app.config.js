@@ -51,6 +51,7 @@ module.exports = {
     plugins: [
       "expo-router",
       "./plugins/with-huawei-push",
+      "./plugins/with-foldable-android",
       [
         "expo-splash-screen",
         {

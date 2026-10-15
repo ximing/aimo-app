@@ -4,7 +4,7 @@ import {
   DefaultTheme,
   ThemeProvider,
 } from "@react-navigation/native";
-import { Stack, useRootNavigationState, useRouter } from "expo-router";
+import { Stack, useRootNavigationState, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
 import { AppState, Linking } from "react-native";
@@ -47,12 +47,15 @@ const Layout = view(() => {
   const updateService = useService(AppUpdateService);
   const router = useRouter();
   const navigationState = useRootNavigationState();
+  const segments = useSegments();
   const [isInitialized, setIsInitialized] = useState(false);
   const pendingPush = useRef<PushTarget | null>(null);
   const authedRef = useRef(false);
   const navReadyRef = useRef(false);
+  const segmentRef = useRef(segments);
   authedRef.current = authService.isAuthenticated;
   navReadyRef.current = Boolean(navigationState?.key);
+  segmentRef.current = segments;
 
   // 获取实际使用的颜色方案（考虑 ThemeService 的设置）
   const colorScheme = themeService.colorScheme;
@@ -106,20 +109,37 @@ const Layout = view(() => {
     return unsubscribe;
   }, []);
 
-  // 监听认证状态变化，处理路由导航
+  // 登录态变化时纠正入口。已经由推送打开的 memo 不要再被送回列表。
   useEffect(() => {
-    if (!isInitialized) return;
+    if (!isInitialized || !navigationState?.key) return;
 
-    if (authService.isAuthenticated) {
-      const target = pendingPush.current;
-      pendingPush.current = null;
-      router.replace(target ? routeForPushTarget(target) : "/(memos)");
-      syncHuaweiPush();
-    } else {
-      // 未认证，导航到 auth
-      router.replace("/auth");
+    const root = segmentRef.current[0];
+    if (!authService.isAuthenticated) {
+      if (root !== "auth") router.replace("/auth");
+      return;
     }
-  }, [authService.isAuthenticated, isInitialized]);
+
+    syncHuaweiPush();
+    const target = pendingPush.current;
+    if (target) {
+      pendingPush.current = null;
+      router.replace(routeForPushTarget(target));
+      return;
+    }
+
+    // 推送深链已经落在 /(memos)/[id] 时不要再送回列表。其它冷启动仍回到首页。
+    const leaf =
+      segmentRef.current.length > 1
+        ? segmentRef.current[segmentRef.current.length - 1]
+        : undefined;
+    const onPushedMemo =
+      root === "(memos)" &&
+      leaf !== undefined &&
+      leaf !== "create" &&
+      leaf !== "settings" &&
+      leaf !== "about";
+    if (!onPushedMemo) router.replace("/(memos)");
+  }, [authService.isAuthenticated, isInitialized, navigationState?.key, router]);
 
   useEffect(() => {
     if (!isInitialized) return;
@@ -134,7 +154,7 @@ const Layout = view(() => {
       const target = parsePushUrl(url);
       if (!target) return;
       if (authedRef.current && navReadyRef.current) {
-        router.push(routeForPushTarget(target));
+        router.replace(routeForPushTarget(target));
         return;
       }
       pendingPush.current = target;

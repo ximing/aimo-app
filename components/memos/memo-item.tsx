@@ -44,9 +44,10 @@ if (
 interface MemoItemProps {
   memo: Memo;
   onPress?: (memoId: string) => void;
+  selected?: boolean;
 }
 
-const MemoItemComponent = view(({ memo, onPress }: MemoItemProps) => {
+const MemoItemComponent = view(({ memo, onPress, selected = false }: MemoItemProps) => {
   const theme = useTheme();
   const router = useRouter();
   const memoService = useService(MemoService);
@@ -324,6 +325,8 @@ const MemoItemComponent = view(({ memo, onPress }: MemoItemProps) => {
           styles.card,
           {
             backgroundColor: theme.colors.card,
+            borderWidth: 1,
+            borderColor: selected ? theme.colors.primary : "transparent",
           },
         ]}
       >

@@ -10,8 +10,8 @@ import { Camera, Image, ScanText, X } from "lucide-react-native";
 import React, { useEffect, useRef } from "react";
 import {
   Animated,
-  Dimensions,
   Modal,
+  useWindowDimensions,
   Pressable,
   StyleSheet,
   Text,
@@ -28,8 +28,6 @@ interface MediaActionDrawerProps {
   onOcrPress: () => void;
 }
 
-const { height: SCREEN_HEIGHT } = Dimensions.get("window");
-
 export const MediaActionDrawer = view(
   ({
     visible,
@@ -40,7 +38,8 @@ export const MediaActionDrawer = view(
   }: MediaActionDrawerProps) => {
     const theme = useTheme();
     const insets = useSafeAreaInsets();
-    const translateY = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
+    const { height: windowHeight } = useWindowDimensions();
+    const translateY = useRef(new Animated.Value(windowHeight)).current;
     const opacity = useRef(new Animated.Value(0)).current;
 
     useEffect(() => {
@@ -60,7 +59,7 @@ export const MediaActionDrawer = view(
       } else {
         Animated.parallel([
           Animated.timing(translateY, {
-            toValue: SCREEN_HEIGHT,
+            toValue: windowHeight,
             duration: 250,
             useNativeDriver: true,
           }),
@@ -71,7 +70,7 @@ export const MediaActionDrawer = view(
           }),
         ]).start();
       }
-    }, [visible, translateY, opacity]);
+    }, [visible, windowHeight, translateY, opacity]);
 
     const handleCameraPress = () => {
       onClose();

@@ -3,6 +3,7 @@
  * 提供编辑标题、内容、上传媒体等功能
  */
 
+import { ContentColumn } from "@/components/layout/content-column";
 import { uploadAttachment } from "@/api/attachment";
 import { parseImage } from "@/api/ocr";
 import { CategoryPickerModal } from "@/components/memos/category-picker-modal";
@@ -451,12 +452,11 @@ const CreateMemoContent = view(() => {
   }
 
   return (
+    <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
+    <ContentColumn style={{ paddingTop: insets.top }}>
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : "height"}
-      style={[
-        styles.container,
-        { backgroundColor: theme.colors.background, paddingTop: insets.top },
-      ]}
+      style={styles.container}
     >
       {/* 头部 */}
       <View
@@ -797,6 +797,8 @@ const CreateMemoContent = view(() => {
         onSelectSource={handleOcrSourceSelect}
       />
     </KeyboardAvoidingView>
+    </ContentColumn>
+    </View>
   );
 });
 

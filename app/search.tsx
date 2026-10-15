@@ -23,6 +23,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { ContentColumn } from "@/components/layout/content-column";
 import { CategoryFilterDropdown, DateFilterDropdown } from "@/components/memos";
 import type {
   DateFilterOption,
@@ -294,6 +295,7 @@ const SearchPageContent = () => {
     <View
       style={[styles.container, { backgroundColor: theme.colors.background }]}
     >
+      <ContentColumn>
       {/* 顶部搜索栏 */}
       <View
         style={[
@@ -398,6 +400,7 @@ const SearchPageContent = () => {
         onEndReached={handleLoadMore}
         onEndReachedThreshold={0.5}
       />
+      </ContentColumn>
     </View>
   );
 };

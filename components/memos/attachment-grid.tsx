@@ -4,14 +4,14 @@
  * 音频附件使用类似微信录音的横向条形样式展示
  */
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   TouchableOpacity,
   StyleSheet,
   Text,
-  Dimensions,
   Animated,
+  useWindowDimensions,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -24,12 +24,13 @@ interface AudioAttachmentProps {
   attachment: AttachmentDto;
   isPlaying: boolean;
   theme: ReturnType<typeof useTheme>;
+  maxWidth: number;
   onPress?: () => void;
 }
 
 // 音频附件组件 - 独立使用 hooks
-const AudioAttachment = ({ attachment, isPlaying, theme, onPress }: AudioAttachmentProps) => {
-  const audioWidth = calculateAudioWidth(attachment);
+const AudioAttachment = ({ attachment, isPlaying, theme, maxWidth, onPress }: AudioAttachmentProps) => {
+  const audioWidth = calculateAudioWidth(attachment, maxWidth);
   const duration = formatAudioDuration(attachment);
 
   // 创建波形动画
@@ -180,33 +181,25 @@ interface AttachmentGridProps {
   playingAttachmentId?: string | null;
 }
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-// 计算每个附件项的宽度：屏幕宽度减去卡片左右边距和内边距，再除以4
-const ATTACHMENT_SIZE = (SCREEN_WIDTH - 32 - 28 - 12) / 4; // 32: 卡片左右边距, 28: 卡片内边距, 12: 间距
-const MIN_AUDIO_WIDTH = 80; // 最小音频条宽度
-const MAX_AUDIO_WIDTH = SCREEN_WIDTH - 64 - 16; // 最大音频条宽度（减去左右边距和内边距）
-const AUDIO_HEIGHT = 36; // 音频条高度
+const MIN_AUDIO_WIDTH = 80;
+const AUDIO_HEIGHT = 36;
+const GRID_GAP = 4;
 
-// 计算音频条的宽度
-const calculateAudioWidth = (attachment: AttachmentDto): number => {
-  // 优先使用 duration
+function calculateAudioWidth(attachment: AttachmentDto, maxWidth: number): number {
+  const cap = Math.max(MIN_AUDIO_WIDTH, maxWidth);
   const duration = attachment.properties?.duration;
   if (typeof duration === 'number' && duration > 0) {
-    // 每秒对应约 4px 宽度，上限 60 秒
     const width = Math.min(duration * 4, 60 * 4);
-    return Math.max(width, MIN_AUDIO_WIDTH);
+    return Math.min(Math.max(width, MIN_AUDIO_WIDTH), cap);
   }
 
-  // 其次使用 size
   if (attachment.size > 0) {
-    // 每 10KB 对应约 1px 宽度
     const width = Math.ceil(attachment.size / 10240) * 4;
-    return Math.min(Math.max(width, MIN_AUDIO_WIDTH), MAX_AUDIO_WIDTH);
+    return Math.min(Math.max(width, MIN_AUDIO_WIDTH), cap);
   }
 
-  // 默认长度
-  return 120;
-};
+  return Math.min(120, cap);
+}
 
 // 格式化音频时长
 const formatAudioDuration = (attachment: AttachmentDto): string => {
@@ -230,6 +223,10 @@ export const AttachmentGrid = view(({
   playingAttachmentId,
 }: AttachmentGridProps) => {
   const theme = useTheme();
+  const { width: windowWidth } = useWindowDimensions();
+  const [measuredWidth, setMeasuredWidth] = useState(0);
+  const contentWidth = measuredWidth > 0 ? measuredWidth : Math.max(0, windowWidth - 60);
+  const attachmentSize = Math.max(1, Math.floor((contentWidth - GRID_GAP * 3) / 4));
 
   if (!attachments || attachments.length === 0) {
     return null;
@@ -252,6 +249,7 @@ export const AttachmentGrid = view(({
         attachment={attachment}
         isPlaying={isPlaying}
         theme={theme}
+        maxWidth={contentWidth}
         onPress={() => onAttachmentPress?.(attachment)}
       />
     );
@@ -265,7 +263,7 @@ export const AttachmentGrid = view(({
     return (
       <TouchableOpacity
         key={attachment.attachmentId}
-        style={styles.attachmentItem}
+        style={[styles.attachmentItem, { width: attachmentSize, height: attachmentSize }]}
         onPress={() => onAttachmentPress?.(attachment)}
         activeOpacity={0.7}
       >
@@ -329,7 +327,13 @@ export const AttachmentGrid = view(({
   };
 
   return (
-    <View style={styles.container}>
+    <View
+      style={styles.container}
+      onLayout={(event) => {
+        const next = Math.round(event.nativeEvent.layout.width);
+        setMeasuredWidth((current) => (current === next ? current : next));
+      }}
+    >
       {/* 音频附件 - 纵向列表展示 */}
       {audioAttachments.length > 0 && (
         <View style={styles.audioList}>
@@ -420,10 +424,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 4,
   },
-  attachmentItem: {
-    width: ATTACHMENT_SIZE,
-    height: ATTACHMENT_SIZE,
-  },
+  attachmentItem: {},
   attachmentImage: {
     width: '100%',
     height: '100%',

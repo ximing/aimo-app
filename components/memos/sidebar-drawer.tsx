@@ -17,6 +17,7 @@
  */
 
 import { useTheme } from "@/hooks/use-theme";
+import { isSplitWidth, listPaneWidth } from "@/utils/window-layout";
 import AuthService from "@/services/auth-service";
 import MemoService from "@/services/memo-service";
 import ThemeService from "@/services/theme-service";
@@ -45,12 +46,13 @@ export const SidebarDrawer = view(
   ({ visible, onClose }: SidebarDrawerProps) => {
     const { width: screenWidth } = useWindowDimensions();
     const router = useRouter();
-    // 窄屏设备使用更大的宽度比例，确保热力图有足够空间
-    // 热力图需要约 270px 宽度
-    // 窄屏(<400px)使用 85%，宽屏使用 70%，最大不超过 300px
+    // 窄屏用更大比例，给热力图留出约 270px。宽窗口的列表在左侧栏里，抽屉不能宽过这一栏。
+    const paneLimit = isSplitWidth(screenWidth)
+      ? listPaneWidth(screenWidth)
+      : screenWidth;
     const drawerWidth =
-      screenWidth < 400 ? screenWidth * 0.85 : screenWidth * 0.7;
-    const maxDrawerWidth = Math.min(drawerWidth, 300);
+      screenWidth < 400 ? screenWidth * 0.85 : paneLimit * 0.86;
+    const maxDrawerWidth = Math.min(drawerWidth, 300, paneLimit);
 
     const theme = useTheme();
     const authService = useService(AuthService);
@@ -201,6 +203,28 @@ export const SidebarDrawer = view(
           />
 
           {/* 菜单项 */}
+          <TouchableOpacity
+            style={styles.drawerMenuItem}
+            onPress={() => {
+              onClose();
+              router.push("/reviews");
+            }}
+          >
+            <MaterialIcons
+              name="school"
+              size={20}
+              color={theme.colors.foregroundSecondary}
+            />
+            <Text
+              style={[
+                styles.drawerMenuText,
+                { color: theme.colors.foreground },
+              ]}
+            >
+              复习
+            </Text>
+          </TouchableOpacity>
+
           <TouchableOpacity
             style={styles.drawerMenuItem}
             onPress={() => {

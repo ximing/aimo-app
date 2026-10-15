@@ -11,8 +11,8 @@ import { Camera, FileText, Image, X } from "lucide-react-native";
 import React, { useEffect, useRef } from "react";
 import {
   Animated,
-  Dimensions,
   Modal,
+  useWindowDimensions,
   Pressable,
   StyleSheet,
   Text,
@@ -29,13 +29,12 @@ interface OcrSourcePickerProps {
   onSelectSource: (source: OcrSourceType) => void;
 }
 
-const { height: SCREEN_HEIGHT } = Dimensions.get("window");
-
 export const OcrSourcePicker = view(
   ({ visible, onClose, onSelectSource }: OcrSourcePickerProps) => {
     const theme = useTheme();
     const insets = useSafeAreaInsets();
-    const translateY = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
+    const { height: windowHeight } = useWindowDimensions();
+    const translateY = useRef(new Animated.Value(windowHeight)).current;
     const opacity = useRef(new Animated.Value(0)).current;
 
     useEffect(() => {
@@ -55,7 +54,7 @@ export const OcrSourcePicker = view(
       } else {
         Animated.parallel([
           Animated.timing(translateY, {
-            toValue: SCREEN_HEIGHT,
+            toValue: windowHeight,
             duration: 250,
             useNativeDriver: true,
           }),
@@ -66,7 +65,7 @@ export const OcrSourcePicker = view(
           }),
         ]).start();
       }
-    }, [visible, translateY, opacity]);
+    }, [visible, windowHeight, translateY, opacity]);
 
     const handleCameraPress = () => {
       onClose();

@@ -3,6 +3,7 @@
  * 展示应用信息、版本信息、检查更新等
  */
 
+import { ContentColumn } from "@/components/layout/content-column";
 import { Button } from "@/components/ui";
 import { useTheme } from "@/hooks/use-theme";
 import { formatProgress, progressRatio, updateActionLabel } from "@/lib/app-update";
@@ -63,11 +64,9 @@ const AboutContent = view(() => {
 
   return (
     <View
-      style={[
-        styles.container,
-        { backgroundColor: theme.colors.background, paddingTop: insets.top },
-      ]}
+      style={[styles.container, { backgroundColor: theme.colors.background }]}
     >
+      <ContentColumn style={{ paddingTop: insets.top }}>
       {/* 顶部导航栏 */}
       <View
         style={[
@@ -419,7 +418,7 @@ const AboutContent = view(() => {
           </Text>
         </View>
       </ScrollView>
-
+      </ContentColumn>
     </View>
   );
 });

@@ -21,8 +21,8 @@ import { view } from "@rabjs/react";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
-  Dimensions,
   Modal,
+  useWindowDimensions,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -30,9 +30,6 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-
-const { width: SCREEN_WIDTH } = Dimensions.get("window");
-const DRAWER_WIDTH = Math.min(SCREEN_WIDTH * 0.8, 320);
 
 interface FilterDrawerProps {
   visible: boolean;
@@ -63,13 +60,15 @@ export const FilterDrawer = view(
     onChangeSort,
   }: FilterDrawerProps) => {
     const theme = useTheme();
+    const { width: windowWidth } = useWindowDimensions();
+    const drawerWidth = Math.min(windowWidth * 0.8, 320);
     // 新建分类 Modal 状态
     const [createModalVisible, setCreateModalVisible] = useState(false);
     // 下拉框显示状态
     const [sortDropdownVisible, setSortDropdownVisible] = useState(false);
     const [categoryDropdownVisible, setCategoryDropdownVisible] = useState(false);
     // 动画值
-    const translateX = useRef(new Animated.Value(DRAWER_WIDTH)).current;
+    const translateX = useRef(new Animated.Value(drawerWidth)).current;
     const opacity = useRef(new Animated.Value(0)).current;
 
     // 触发动画
@@ -90,7 +89,7 @@ export const FilterDrawer = view(
       } else {
         Animated.parallel([
           Animated.timing(translateX, {
-            toValue: DRAWER_WIDTH,
+            toValue: drawerWidth,
             duration: 250,
             useNativeDriver: true,
           }),
@@ -101,7 +100,7 @@ export const FilterDrawer = view(
           }),
         ]).start();
       }
-    }, [visible, translateX, opacity]);
+    }, [visible, drawerWidth, translateX, opacity]);
 
     // 处理分类选择
     const handleCategorySelect = (categoryId: string | undefined) => {
@@ -158,7 +157,7 @@ export const FilterDrawer = view(
               styles.drawerContainer,
               {
                 backgroundColor: theme.colors.background,
-                width: DRAWER_WIDTH,
+                width: drawerWidth,
                 transform: [{ translateX }],
               },
             ]}

@@ -9,7 +9,6 @@ import {
   View,
   TouchableOpacity,
   StyleSheet,
-  Dimensions,
   StatusBar,
   Platform,
   Text,
@@ -19,8 +18,6 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { view } from '@rabjs/react';
 import { useTheme } from '@/hooks/use-theme';
 import type { AttachmentDto } from '@/types/memo';
-
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 interface ImageViewerProps {
   visible: boolean;
@@ -178,8 +175,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   image: {
-    width: SCREEN_WIDTH,
-    height: SCREEN_HEIGHT,
+    width: '100%',
+    height: '100%',
   },
   navButton: {
     position: 'absolute',

@@ -3,6 +3,7 @@
  * 支持头像上传、修改昵称、查看邮箱
  */
 
+import { ContentColumn } from "@/components/layout/content-column";
 import { useTheme } from "@/hooks/use-theme";
 import AuthService from "@/services/auth-service";
 import { showError, showSuccess } from "@/utils/toast";
@@ -111,8 +112,10 @@ const SettingsContent = () => {
   const userInitial = (user?.nickname || "用户").charAt(0).toUpperCase();
 
   return (
+    <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
+    <ContentColumn>
     <KeyboardAvoidingView
-      style={[styles.container, { backgroundColor: theme.colors.background }]}
+      style={styles.container}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
       {/* 顶部导航栏 */}
@@ -272,6 +275,8 @@ const SettingsContent = () => {
         </View>
       </View>
     </KeyboardAvoidingView>
+    </ContentColumn>
+    </View>
   );
 };
 

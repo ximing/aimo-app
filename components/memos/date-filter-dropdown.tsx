@@ -13,8 +13,8 @@ import { view } from "@rabjs/react";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Animated,
-  Dimensions,
   Modal,
+  useWindowDimensions,
   Pressable,
   StyleSheet,
   Text,
@@ -23,8 +23,6 @@ import {
 } from "react-native";
 
 import { useTheme } from "@/hooks/use-theme";
-
-const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
 export type DateFilterOption = "all" | "last7days" | "last30days" | "custom";
 
@@ -91,6 +89,7 @@ export const DateFilterDropdown = view(
     disabled = false,
   }: DateFilterDropdownProps) => {
     const theme = useTheme();
+    const { width: windowWidth } = useWindowDimensions();
     const [visible, setVisible] = useState(false);
     const [tempCustomRange, setTempCustomRange] = useState<DateRange | undefined>(customRange);
 
@@ -268,6 +267,7 @@ export const DateFilterDropdown = view(
                 styles.dropdownContainer,
                 {
                   backgroundColor: theme.colors.card,
+                  maxWidth: Math.max(160, windowWidth - 32),
                   transform: [{ scaleY }],
                   opacity,
                 },
@@ -438,7 +438,6 @@ const styles = StyleSheet.create({
     left: 16,
     top: 130,
     minWidth: 160,
-    maxWidth: SCREEN_WIDTH - 32,
     borderRadius: 12,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },

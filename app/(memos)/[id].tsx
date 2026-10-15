@@ -9,6 +9,7 @@ import {
   RelatedMemoList,
   VideoPlayer,
 } from "@/components/memos";
+import { ContentColumn } from "@/components/layout/content-column";
 import { useTheme } from "@/hooks/use-theme";
 import CategoryService from "@/services/category-service";
 import DetailService from "@/services/detail-service";
@@ -316,11 +317,9 @@ const MemoDetailContent = view(() => {
 
   return (
     <View
-      style={[
-        styles.container,
-        { backgroundColor: theme.colors.background, paddingTop: insets.top },
-      ]}
+      style={[styles.container, { backgroundColor: theme.colors.background }]}
     >
+      <ContentColumn style={{ paddingTop: insets.top }}>
       {/* 头部 */}
       <View style={styles.header}>
         <TouchableOpacity
@@ -790,6 +789,7 @@ const MemoDetailContent = view(() => {
           setSelectedVideo(null);
         }}
       />
+      </ContentColumn>
     </View>
   );
 });

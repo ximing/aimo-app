@@ -13,8 +13,8 @@ import { view } from "@rabjs/react";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Animated,
-  Dimensions,
   Modal,
+  useWindowDimensions,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -25,8 +25,6 @@ import {
 
 import { useTheme } from "@/hooks/use-theme";
 import type { Category } from "@/types/category";
-
-const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
 interface CategoryFilterDropdownProps {
   /** 分类列表 */
@@ -47,6 +45,7 @@ export const CategoryFilterDropdown = view(
     disabled = false,
   }: CategoryFilterDropdownProps) => {
     const theme = useTheme();
+    const { width: windowWidth } = useWindowDimensions();
     const [visible, setVisible] = useState(false);
 
     // 动画值
@@ -183,6 +182,7 @@ export const CategoryFilterDropdown = view(
                 styles.dropdownContainer,
                 {
                   backgroundColor: theme.colors.card,
+                  maxWidth: Math.max(180, windowWidth - 120),
                   transform: [{ scaleY }],
                   opacity,
                 },
@@ -381,7 +381,6 @@ const styles = StyleSheet.create({
     left: 100,
     top: 130,
     minWidth: 180,
-    maxWidth: SCREEN_WIDTH - 120,
     maxHeight: 320,
     borderRadius: 12,
     shadowColor: "#000",
