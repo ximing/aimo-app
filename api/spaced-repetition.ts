@@ -1,3 +1,5 @@
+import type { Memo } from '@/types/memo';
+
 import { apiGet } from './common';
 
 export interface ReviewDayCard {
@@ -7,6 +9,8 @@ export interface ReviewDayCard {
   content: string;
   reviewedAt: string | null;
   status: 'reviewed' | 'due';
+  /** Full list-page memo. Absent on servers that only return the preview. */
+  memo?: Memo | null;
 }
 
 export const getReviewHistory = async (params: {

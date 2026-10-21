@@ -3,8 +3,10 @@
  */
 
 import { ContentColumn } from '@/components/layout/content-column';
+import { MemoItem } from '@/components/memos/memo-item';
 import { useTheme } from '@/hooks/use-theme';
 import { clockLabel, dayLabel, localDay } from '@/lib/review-day';
+import CategoryService from '@/services/category-service';
 import ReviewHistoryService from '@/services/review-history.service';
 import { MaterialIcons } from '@expo/vector-icons';
 import { bindServices, useService, view } from '@rabjs/react';
@@ -25,60 +27,65 @@ const ReviewsContent = view(() => {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const history = useService(ReviewHistoryService);
+  const categoryService = useService(CategoryService);
   const today = localDay();
   const atToday = history.selectedDay >= today;
 
   useEffect(() => {
     void history.load(localDay());
-  }, [history]);
+    if (categoryService.categories.length === 0) {
+      void categoryService.fetchCategories().catch(() => undefined);
+    }
+  }, [history, categoryService]);
 
   return (
     <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
       <ContentColumn style={{ paddingTop: insets.top }}>
-        <View
-          style={[
-            styles.header,
-            {
-              backgroundColor: theme.colors.background,
-              borderBottomColor: theme.colors.border,
-            },
-          ]}
-        >
+        <View style={[styles.header, { backgroundColor: theme.colors.background }]}>
           <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
             <MaterialIcons name="arrow-back" size={24} color={theme.colors.foreground} />
           </TouchableOpacity>
           <Text style={[styles.headerTitle, { color: theme.colors.foreground }]}>复习</Text>
-          <View style={styles.backButton} />
         </View>
 
-        <View style={styles.dayRow}>
-          <TouchableOpacity
-            style={styles.dayButton}
-            onPress={() => void history.shift(-1)}
-            accessibilityLabel="前一天"
+        <View style={styles.dayBanner}>
+          <View
+            style={[
+              styles.dayCard,
+              {
+                backgroundColor: theme.colors.card,
+                borderColor: theme.colors.border,
+              },
+            ]}
           >
-            <MaterialIcons name="chevron-left" size={28} color={theme.colors.foreground} />
-          </TouchableOpacity>
-          <View style={styles.dayLabelWrap}>
-            <Text style={[styles.dayLabel, { color: theme.colors.foreground }]}>
-              {dayLabel(history.selectedDay, today)}
-            </Text>
-            <Text style={[styles.dayCount, { color: theme.colors.foregroundSecondary }]}>
-              {history.loading ? '加载中' : `${history.cards.length} 张`}
-            </Text>
+            <TouchableOpacity
+              style={styles.dayButton}
+              onPress={() => void history.shift(-1)}
+              accessibilityLabel="前一天"
+            >
+              <MaterialIcons name="chevron-left" size={22} color={theme.colors.foreground} />
+            </TouchableOpacity>
+            <View style={styles.dayLabelWrap}>
+              <Text style={[styles.dayLabel, { color: theme.colors.foreground }]}>
+                {dayLabel(history.selectedDay, today)}
+              </Text>
+              <Text style={[styles.dayCount, { color: theme.colors.foregroundSecondary }]}>
+                {history.loading ? '加载中' : `${history.cards.length} 张`}
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={styles.dayButton}
+              onPress={() => void history.shift(1)}
+              disabled={atToday}
+              accessibilityLabel="后一天"
+            >
+              <MaterialIcons
+                name="chevron-right"
+                size={22}
+                color={atToday ? theme.colors.foregroundTertiary : theme.colors.foreground}
+              />
+            </TouchableOpacity>
           </View>
-          <TouchableOpacity
-            style={styles.dayButton}
-            onPress={() => void history.shift(1)}
-            disabled={atToday}
-            accessibilityLabel="后一天"
-          >
-            <MaterialIcons
-              name="chevron-right"
-              size={28}
-              color={atToday ? theme.colors.foregroundTertiary : theme.colors.foreground}
-            />
-          </TouchableOpacity>
         </View>
 
         <ScrollView contentContainerStyle={styles.list}>
@@ -97,43 +104,30 @@ const ReviewsContent = view(() => {
               这一天没有复习卡片
             </Text>
           ) : null}
-          {history.cards.map((card) => {
+          {!history.loading && history.items.map(({ card, memo }) => {
             const reviewed = card.status === 'reviewed' && card.reviewedAt;
-            const badge = reviewed ? '已复习' : atToday ? '待复习' : '复习';
+            const badge = reviewed
+              ? `已复习 ${clockLabel(card.reviewedAt!)}`
+              : atToday
+                ? '待复习'
+                : '复习';
             return (
-              <TouchableOpacity
-                key={card.memoId}
-                style={[styles.card, { backgroundColor: theme.colors.card }]}
-                onPress={() => router.push(`/(memos)/${card.memoId}`)}
-                activeOpacity={0.8}
-              >
-                <View style={styles.cardTop}>
-                  <Text
-                    style={[styles.cardTitle, { color: theme.colors.foreground }]}
-                    numberOfLines={2}
-                  >
-                    {card.title}
-                  </Text>
-                  <Text
-                    style={[
-                      styles.badge,
-                      {
-                        color: reviewed ? theme.colors.primary : theme.colors.foregroundSecondary,
-                      },
-                    ]}
-                  >
-                    {reviewed ? `${badge} ${clockLabel(card.reviewedAt!)}` : badge}
-                  </Text>
-                </View>
-                {card.content ? (
-                  <Text
-                    style={[styles.cardBody, { color: theme.colors.foregroundSecondary }]}
-                    numberOfLines={3}
-                  >
-                    {card.content}
-                  </Text>
-                ) : null}
-              </TouchableOpacity>
+              <View key={card.memoId}>
+                <Text
+                  style={[
+                    styles.statusLabel,
+                    {
+                      color: reviewed ? theme.colors.primary : theme.colors.foregroundTertiary,
+                    },
+                  ]}
+                >
+                  {badge}
+                </Text>
+                <MemoItem
+                  memo={memo}
+                  onPress={(memoId) => router.push(`/(memos)/${memoId}`)}
+                />
+              </View>
             );
           })}
         </ScrollView>
@@ -152,7 +146,7 @@ const styles = StyleSheet.create({
     height: 52,
     flexDirection: 'row',
     alignItems: 'center',
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingRight: 16,
   },
   backButton: {
     width: 44,
@@ -161,38 +155,42 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   headerTitle: {
-    flex: 1,
-    textAlign: 'center',
     fontSize: 17,
     fontWeight: '600',
   },
-  dayRow: {
+  dayBanner: {
+    paddingHorizontal: 16,
+    paddingBottom: 8,
+  },
+  dayCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 8,
-    paddingVertical: 8,
+    minHeight: 44,
+    paddingHorizontal: 4,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   dayButton: {
-    width: 44,
-    height: 44,
+    width: 40,
+    height: 40,
     alignItems: 'center',
     justifyContent: 'center',
   },
   dayLabelWrap: {
     flex: 1,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
   },
   dayLabel: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '600',
   },
   dayCount: {
-    marginTop: 2,
+    marginLeft: 6,
     fontSize: 13,
   },
   list: {
-    padding: 16,
-    gap: 12,
     paddingBottom: 32,
   },
   status: {
@@ -203,24 +201,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: 15,
   },
-  card: {
-    borderRadius: 12,
-    padding: 14,
-    gap: 8,
-  },
-  cardTop: {
-    gap: 4,
-  },
-  cardTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    lineHeight: 22,
-  },
-  badge: {
+  statusLabel: {
+    marginHorizontal: 12,
+    marginTop: 8,
     fontSize: 12,
-  },
-  cardBody: {
-    fontSize: 14,
-    lineHeight: 20,
   },
 });
