@@ -58,6 +58,8 @@ export interface CreateMemoRequest {
   categoryId?: string;
   attachments?: string[];
   relations?: string[];
+  /** 要引用的笔记 ID，提交后建立关联 */
+  relationIds?: string[];
   tags?: string[]; // 标签名称列表（新建标签）
   tagIds?: string[]; // 标签 ID 列表（已有标签）
   createdAt?: number;

@@ -28,6 +28,8 @@ class CreateMemoService extends Service {
   isEditMode = false;
   audioUri: string | null = null;
   currentMemo: Memo | null = null;
+  /** 新建时要引用的历史笔记 */
+  quotedMemo: Memo | null = null;
 
   private get memoService() {
     return resolve(MemoService);
@@ -54,6 +56,10 @@ class CreateMemoService extends Service {
     this.audioUri = uri;
   }
 
+  clearQuotedMemo(): void {
+    this.quotedMemo = null;
+  }
+
   setError(error: string | null): void {
     this.error = error;
   }
@@ -72,14 +78,19 @@ class CreateMemoService extends Service {
     this.isLoading = false;
     this.submitting = false;
     this.error = null;
+    this.quotedMemo = null;
   }
 
-  async initEditData(memoId?: string): Promise<void> {
+  async initEditData(memoId?: string, quoteId?: string): Promise<void> {
     if (!memoId) {
       this.resetEditState();
+      if (quoteId) {
+        await this.loadQuotedMemo(quoteId);
+      }
       return;
     }
 
+    this.quotedMemo = null;
     this.isEditMode = true;
     this.isLoading = true;
     this.error = null;
@@ -95,6 +106,15 @@ class CreateMemoService extends Service {
       throw err;
     } finally {
       this.isLoading = false;
+    }
+  }
+
+  private async loadQuotedMemo(quoteId: string): Promise<void> {
+    try {
+      this.quotedMemo = await apiGetMemo(quoteId);
+    } catch (err) {
+      this.quotedMemo = null;
+      console.error("加载引用笔记失败:", err);
     }
   }
 
@@ -161,6 +181,7 @@ class CreateMemoService extends Service {
         tags: newTags.length > 0 ? newTags : undefined,
         tagIds: existingTagIds.length > 0 ? existingTagIds : undefined,
         categoryId: this.selectedCategoryId || undefined,
+        relationIds: this.quotedMemo ? [this.quotedMemo.memoId] : undefined,
       });
 
       if (this.audioUri) {

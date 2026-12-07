@@ -65,6 +65,7 @@ const CreateMemoContent = view(() => {
     ocr: queryOcr,
     ocrContent: queryOcrContent,
     ocrImageUri: queryOcrImageUri,
+    quoteId: queryQuoteId,
   } = useLocalSearchParams<{
     memoId?: string;
     imageUri?: string;
@@ -73,6 +74,7 @@ const CreateMemoContent = view(() => {
     ocr?: string;
     ocrContent?: string;
     ocrImageUri?: string;
+    quoteId?: string;
   }>();
   const {
     selectedMedia,
@@ -103,7 +105,7 @@ const CreateMemoContent = view(() => {
       }
 
       try {
-        await createMemoService.initEditData(queryMemoId);
+        await createMemoService.initEditData(queryMemoId, queryQuoteId);
       } catch (err) {
         console.error("Failed to load memo:", err);
       }
@@ -112,6 +114,7 @@ const CreateMemoContent = view(() => {
     initEditData();
   }, [
     queryMemoId,
+    queryQuoteId,
     clearMedia,
     createMemoService,
     voiceMemoService,
@@ -528,6 +531,33 @@ const CreateMemoContent = view(() => {
         />
       </View>
 
+      {!createMemoService.isEditMode && createMemoService.quotedMemo && (
+        <View
+          style={[
+            styles.quoteChip,
+            {
+              backgroundColor: theme.colors.background,
+              borderTopColor: theme.colors.border,
+            },
+          ]}
+        >
+          <Text
+            style={[styles.quoteChipText, { color: theme.colors.foregroundSecondary }]}
+            numberOfLines={1}
+          >
+            引用：{createMemoService.quotedMemo.content.replace(/\s+/g, " ").slice(0, 40)}
+          </Text>
+          <TouchableOpacity
+            onPress={() => createMemoService.clearQuotedMemo()}
+            disabled={createMemoService.submitting}
+            accessibilityLabel="取消引用"
+            hitSlop={8}
+          >
+            <X size={16} color={theme.colors.foregroundTertiary} />
+          </TouchableOpacity>
+        </View>
+      )}
+
       {/* 标签选择器 - 轻量级，默认收起 */}
       <View
         style={[
@@ -846,6 +876,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 0,
     paddingVertical: 0,
     textAlignVertical: "top",
+  },
+  quoteChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  quoteChipText: {
+    flex: 1,
+    fontSize: 13,
   },
   // 错误提示
   errorContainer: {
