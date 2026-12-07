@@ -122,7 +122,9 @@ jobs:
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.MINIO_ACCESS_KEY }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.MINIO_SECRET_KEY }}
-          AWS_DEFAULT_REGION: us-east-1
+          AWS_DEFAULT_REGION: cn-beijing
+          AWS_REQUEST_CHECKSUM_CALCULATION: WHEN_REQUIRED
+          AWS_RESPONSE_CHECKSUM_VALIDATION: WHEN_REQUIRED
           MINIO_ENDPOINT: ${{ secrets.MINIO_ENDPOINT }}
           VERSION_NAME: ${{ steps.ver.outputs.version_name }}
         run: |
@@ -131,6 +133,10 @@ jobs:
             sudo apt-get update
             sudo apt-get install -y awscli
           fi
+          aws --version
+          # RustFS at s3.aimo.plus checks path-style signatures. AWS CLI v2
+          # also adds checksum headers that this server rejects.
+          aws configure set default.s3.addressing_style path
           if [[ "$MINIO_ENDPOINT" =~ ^https?:// ]]; then
             ENDPOINT_URL="$MINIO_ENDPOINT"
           else
@@ -145,16 +151,23 @@ jobs:
           {"version":"${VERSION_NAME}","buildNumber":"${GITHUB_RUN_NUMBER}","releaseDate":${CREATE_TIME},"path":"${DIST_DIR}/app-release.apk","downloadUrl":"${DOWNLOAD_URL}"}
           EOF
           aws s3 cp app-release.apk "s3://${BUCKET}/${DIST_DIR}/app-release.apk" \
-            --endpoint-url "$ENDPOINT_URL"
+            --endpoint-url "$ENDPOINT_URL" \
+            --content-type application/vnd.android.package-archive
           aws s3 cp latest.json "s3://${BUCKET}/latest.json" \
-            --endpoint-url "$ENDPOINT_URL"
+            --endpoint-url "$ENDPOINT_URL" \
+            --content-type application/json
           echo "Uploaded ${DIST_DIR}/app-release.apk"
           echo "latest.json -> ${ENDPOINT_URL}/${BUCKET}/latest.json"
 
       - name: Attach APK to GitHub Release
+        if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          if [[ ! -f app-release.apk ]]; then
+            echo "No APK to attach"
+            exit 0
+          fi
           TAG="${{ steps.ver.outputs.tag }}"
           NOTES="Android ${{ steps.ver.outputs.version_name }} (versionCode ${{ steps.ver.outputs.version_code }})"
           if gh release view "$TAG" >/dev/null 2>&1; then
