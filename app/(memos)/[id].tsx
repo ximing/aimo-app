@@ -22,7 +22,7 @@ import { MaterialIcons } from "@expo/vector-icons";
 import { bindServices, useService, view } from "@rabjs/react";
 import { useFocusEffect } from "@react-navigation/native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Quote, Sparkles } from "lucide-react-native";
+import { Sparkles } from "lucide-react-native";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -316,6 +316,7 @@ const MemoDetailContent = view(() => {
   };
 
   const handleQuote = () => {
+    setMenuVisible(false);
     router.push(`/(memos)/create?quoteId=${memo.memoId}`);
   };
 
@@ -385,15 +386,6 @@ const MemoDetailContent = view(() => {
         </TouchableOpacity>
       </View>
 
-      <TouchableOpacity
-        style={[styles.quoteBar, { backgroundColor: theme.colors.primary }]}
-        onPress={handleQuote}
-        accessibilityLabel="一键引用"
-      >
-        <Quote size={16} color="#fff" />
-        <Text style={styles.quoteButtonText}>一键引用</Text>
-      </TouchableOpacity>
-
       {/* 底部抽屉菜单 */}
       {menuVisible && (
         <Modal
@@ -440,6 +432,31 @@ const MemoDetailContent = view(() => {
                 style={[
                   styles.actionButton,
                   { borderBottomColor: theme.colors.border },
+                ]}
+                onPress={handleQuote}
+                accessibilityLabel="引用"
+              >
+                <MaterialIcons
+                  name="format-quote"
+                  size={22}
+                  color={theme.colors.foreground}
+                />
+                <Text
+                  style={[
+                    styles.actionButtonText,
+                    { color: theme.colors.foreground },
+                  ]}
+                >
+                  引用
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.actionButton,
+                  {
+                    borderBottomColor: theme.colors.border,
+                    borderBottomWidth: 0,
+                  },
                 ]}
                 onPress={handleDelete}
               >
@@ -825,21 +842,6 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     height: 56,
     gap: 8,
-  },
-  quoteBar: {
-    marginHorizontal: 16,
-    marginBottom: 8,
-    height: 40,
-    borderRadius: 20,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-  },
-  quoteButtonText: {
-    color: "#fff",
-    fontSize: 15,
-    fontWeight: "600",
   },
   headerIconButton: {
     width: 40,
