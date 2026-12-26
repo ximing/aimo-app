@@ -39,8 +39,8 @@ module.exports = {
       versionCode,
       adaptiveIcon: {
         backgroundColor: "#FFFFFF",
-        foregroundImage: "./assets/logo.png",
-        monochromeImage: "./assets/logo-dark.png",
+        foregroundImage: "./assets/adaptive-icon.png",
+        monochromeImage: "./assets/monochrome-icon.png",
       },
       predictiveBackGestureEnabled: false,
     },
